@@ -102,6 +102,7 @@ Or visit the **[Live Demo](https://saurabh12150jhaa.github.io/smc-trading-termin
 |---------|-------------|------|
 | **SMC Visual Playbook** | SVG diagram-heavy visual playbook with interactive tools | [Live](https://saurabh12150jhaa.github.io/smc-visual-playbook/) · [Repo](https://github.com/Saurabh12150Jhaa/smc-visual-playbook) |
 | **SMC Trading Strategies** | 10-strategy dashboard with learning progress & quizzes | [Live](https://saurabh12150jhaa.github.io/smc-trading-strategies/) · [Repo](https://github.com/Saurabh12150Jhaa/smc-trading-strategies) |
+| **SMC Trading Windows** | Visual killzone patterns with SVG diagrams & live timeline | [Live](https://saurabh12150jhaa.github.io/smc-trading-windows/) · [Repo](https://github.com/Saurabh12150Jhaa/smc-trading-windows) |
 
 ---
 
