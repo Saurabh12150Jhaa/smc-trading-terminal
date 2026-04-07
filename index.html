@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NIFTY EDGE v4.0 - Trading Terminal</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e17;--card:#141b2d;--border:#1e2a45;--green:#00d4aa;--red:#ff4757;--amber:#ffa502;--blue:#3742fa;--text:#e2e8f0;--dim:#64748b;--sidebar-w:260px}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+code,pre,.mono{font-family:'SF Mono',Consolas,'Courier New',monospace}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* Top Bar */
+.topbar{position:fixed;top:0;left:var(--sidebar-w);right:0;height:52px;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;z-index:100;gap:16px}
+.topbar .title{font-weight:700;font-size:15px;color:var(--green);white-space:nowrap}
+.topbar .search-box{flex:1;max-width:400px}
+.topbar input[type=text]{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:6px;font-size:13px;outline:none}
+.topbar input:focus{border-color:var(--blue)}
+.topbar .clock{font-size:13px;color:var(--dim);font-family:'SF Mono',Consolas,monospace;white-space:nowrap}
+.topbar .hamburger{display:none;background:none;border:none;color:var(--text);font-size:22px;cursor:pointer}
+
+/* Sidebar */
+.sidebar{position:fixed;top:0;left:0;width:var(--sidebar-w);height:100vh;background:var(--card);border-right:1px solid var(--border);overflow-y:auto;z-index:200;transition:transform .3s}
+.sidebar .logo{padding:14px 18px;border-bottom:1px solid var(--border);font-weight:800;font-size:16px;color:var(--green);letter-spacing:-0.5px}
+.sidebar .logo span{color:var(--dim);font-weight:400;font-size:11px;display:block;margin-top:2px}
+.sidebar nav a{display:flex;align-items:center;gap:10px;padding:10px 18px;color:var(--dim);text-decoration:none;font-size:13px;border-left:3px solid transparent;transition:all .15s}
+.sidebar nav a:hover,.sidebar nav a.active{color:var(--text);background:rgba(55,66,250,.08);border-left-color:var(--blue)}
+.sidebar nav a .icon{width:18px;text-align:center;font-size:14px}
+.sidebar .nav-group{padding:6px 0;border-bottom:1px solid var(--border)}
+.sidebar .nav-group-title{padding:8px 18px 4px;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--dim)}
+
+/* Main */
+.main{margin-left:var(--sidebar-w);margin-top:52px;padding:24px;min-height:calc(100vh - 52px)}
+
+/* Sections */
+.section{background:var(--card);border:1px solid var(--border);border-radius:10px;margin-bottom:16px;overflow:hidden}
+.section-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;cursor:pointer;user-select:none;transition:background .15s}
+.section-header:hover{background:rgba(255,255,255,.02)}
+.section-header h2{font-size:15px;font-weight:700;display:flex;align-items:center;gap:10px}
+.section-header .badge{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:600}
+.section-header .chevron{transition:transform .3s;color:var(--dim);font-size:18px}
+.section-header.open .chevron{transform:rotate(180deg)}
+.section-body{max-height:0;overflow:hidden;transition:max-height .4s ease}
+.section-body.open{max-height:none}
+.section-content{padding:0 20px 20px}
+
+/* Rule cards */
+.rule-card{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:10px}
+.rule-card.critical{border-left:3px solid var(--red)}
+.rule-card.important{border-left:3px solid var(--amber)}
+.rule-card.info{border-left:3px solid var(--blue)}
+.rule-card .rule-title{font-weight:700;font-size:13px;margin-bottom:4px}
+.rule-card .rule-desc{font-size:12px;color:var(--dim);line-height:1.5}
+
+/* Strategy cards */
+.strat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.strat-card{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:18px;position:relative;overflow:hidden}
+.strat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.strat-card.s11::before{background:var(--green)}
+.strat-card.s12::before{background:var(--blue)}
+.strat-card.s13::before{background:var(--amber)}
+.strat-card.s14::before{background:var(--red)}
+.strat-card h3{font-size:14px;margin-bottom:10px}
+.strat-card .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.strat-card .stat{text-align:center;background:var(--card);padding:8px;border-radius:6px}
+.strat-card .stat .val{font-size:16px;font-weight:700;font-family:'SF Mono',Consolas,monospace}
+.strat-card .stat .lbl{font-size:10px;color:var(--dim);margin-top:2px}
+.strat-card .steps{font-size:12px;color:var(--dim);line-height:1.6}
+.strat-card .steps li{margin-bottom:4px}
+
+/* Killzone timeline */
+.kz-timeline{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.kz-bar{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--border)}
+.kz-bar .kz-time{width:130px;font-family:'SF Mono',Consolas,monospace;font-size:12px;font-weight:600;flex-shrink:0}
+.kz-bar .kz-name{font-weight:700;font-size:13px;min-width:140px}
+.kz-bar .kz-desc{font-size:12px;color:var(--dim);flex:1}
+.kz-bar .kz-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.kz1 .kz-dot{background:var(--green)}.kz1{border-left:3px solid var(--green)}
+.kz2 .kz-dot{background:var(--blue)}.kz2{border-left:3px solid var(--blue)}
+.kz3 .kz-dot{background:var(--red)}.kz3{border-left:3px solid var(--red)}
+.kz4 .kz-dot{background:var(--amber)}.kz4{border-left:3px solid var(--amber)}
+.kz5 .kz-dot{background:var(--dim)}.kz5{border-left:3px solid var(--dim)}
+
+/* Tables */
+table{width:100%;border-collapse:collapse;font-size:12px;margin:10px 0}
+th{background:var(--bg);padding:10px 12px;text-align:left;font-weight:600;color:var(--dim);text-transform:uppercase;font-size:10px;letter-spacing:.5px;border-bottom:1px solid var(--border)}
+td{padding:10px 12px;border-bottom:1px solid var(--border)}
+
+/* Checklist */
+.checklist-container{max-width:600px}
+.check-item{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bg);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;cursor:pointer;transition:all .15s}
+.check-item:hover{border-color:var(--blue)}
+.check-item.checked{border-color:var(--green);background:rgba(0,212,170,.04)}
+.check-item input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);cursor:pointer}
+.check-item label{font-size:13px;cursor:pointer;flex:1}
+.check-item select{background:var(--card);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:4px;font-size:11px}
+.go-nogo{text-align:center;padding:24px;margin:16px 0;border-radius:12px;font-size:22px;font-weight:800;letter-spacing:1px;transition:all .3s}
+.go-nogo.go{background:rgba(0,212,170,.12);color:var(--green);border:2px solid var(--green)}
+.go-nogo.nogo{background:rgba(255,71,87,.12);color:var(--red);border:2px solid var(--red)}
+.btn{padding:10px 20px;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-green{background:var(--green);color:#000}.btn-green:hover{opacity:.85}
+.btn-red{background:var(--red);color:#fff}.btn-red:hover{opacity:.85}
+.btn-blue{background:var(--blue);color:#fff}.btn-blue:hover{opacity:.85}
+.btn-dim{background:var(--border);color:var(--text)}.btn-dim:hover{opacity:.85}
+
+/* Scoring */
+.score-grid{display:grid;gap:10px;max-width:600px}
+.score-item{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bg);border:1px solid var(--border);border-radius:8px}
+.score-item label{flex:1;font-size:13px}
+.score-item select{background:var(--card);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:6px;font-size:12px;min-width:80px}
+.score-result{text-align:center;padding:24px;margin:16px 0;border-radius:12px;font-weight:800;transition:all .3s}
+.score-result .score-num{font-size:48px;font-family:'SF Mono',Consolas,monospace}
+.score-result .score-label{font-size:14px;margin-top:4px}
+
+/* Flashcards */
+.flashcard-area{max-width:600px;margin:0 auto}
+.flashcard{background:var(--bg);border:2px solid var(--border);border-radius:14px;padding:32px 28px;text-align:center;min-height:200px;display:flex;flex-direction:column;justify-content:center;align-items:center;margin:16px 0;transition:border-color .3s}
+.flashcard.revealed{border-color:var(--green)}
+.flashcard .q-label{font-size:10px;text-transform:uppercase;letter-spacing:2px;color:var(--dim);margin-bottom:12px}
+.flashcard .q-text{font-size:17px;font-weight:600;line-height:1.5}
+.flashcard .a-text{font-size:14px;color:var(--green);line-height:1.6;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+.fc-controls{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+.fc-progress{text-align:center;font-size:12px;color:var(--dim);margin:10px 0}
+.fc-score{display:flex;gap:20px;justify-content:center;margin:10px 0}
+.fc-score span{font-size:13px;font-weight:600}
+
+/* Notes */
+.notes-area{max-width:700px}
+.notes-area textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:14px;border-radius:8px;font-size:13px;font-family:system-ui;resize:vertical;min-height:120px;outline:none}
+.notes-area textarea:focus{border-color:var(--blue)}
+.note-entry{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-bottom:8px}
+.note-entry .note-date{font-size:10px;color:var(--dim);margin-bottom:4px;font-family:'SF Mono',Consolas,monospace}
+.note-entry .note-text{font-size:13px;line-height:1.5;white-space:pre-wrap}
+.notes-section{margin-bottom:24px}
+.notes-section h3{font-size:14px;margin-bottom:10px;color:var(--amber)}
+
+/* Tool cards */
+.tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.tool-card{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px}
+.tool-card h4{font-size:13px;margin-bottom:8px;color:var(--blue)}
+.tool-card p{font-size:12px;color:var(--dim);line-height:1.5}
+.tool-card ul{font-size:12px;color:var(--dim);line-height:1.6;padding-left:16px}
+
+/* Search highlight */
+mark{background:var(--amber);color:#000;padding:1px 3px;border-radius:2px}
+
+/* Responsive */
+@media(max-width:768px){
+  :root{--sidebar-w:0px}
+  .sidebar{transform:translateX(-260px)}
+  .sidebar.open{transform:translateX(0)}
+  .topbar{left:0}
+  .topbar .hamburger{display:block}
+  .main{margin-left:0}
+  .strat-grid{grid-template-columns:1fr}
+  .kz-bar{flex-wrap:wrap}
+  .kz-bar .kz-time{width:auto}
+}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:150}
+.overlay.show{display:block}
+</style>
+</head>
+<body>
+
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="logo">NIFTY EDGE <span>v4.0 Trading Terminal</span></div>
+  <nav>
+    <div class="nav-group">
+      <div class="nav-group-title">Rules & Framework</div>
+      <a href="#iron-rules" onclick="navTo('iron-rules')"><span class="icon">&#9888;</span> Iron Rules</a>
+      <a href="#smc-framework" onclick="navTo('smc-framework')"><span class="icon">&#9670;</span> SMC Framework</a>
+      <a href="#strategies" onclick="navTo('strategies')"><span class="icon">&#9733;</span> 4 Strategies</a>
+      <a href="#killzones" onclick="navTo('killzones')"><span class="icon">&#9201;</span> Killzones</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title">Execution</div>
+      <a href="#option-buying" onclick="navTo('option-buying')"><span class="icon">&#8593;</span> Option Buying</a>
+      <a href="#trailing" onclick="navTo('trailing')"><span class="icon">&#8689;</span> PA Trailing</a>
+      <a href="#oi-confluence" onclick="navTo('oi-confluence')"><span class="icon">&#8644;</span> OI Confluence</a>
+      <a href="#advanced-tools" onclick="navTo('advanced-tools')"><span class="icon">&#9881;</span> Advanced Tools</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title">Interactive</div>
+      <a href="#checklist" onclick="navTo('checklist')"><span class="icon">&#9745;</span> Pre-Trade Checklist</a>
+      <a href="#scoring" onclick="navTo('scoring')"><span class="icon">&#9875;</span> Trade Scoring</a>
+      <a href="#flashcards" onclick="navTo('flashcards')"><span class="icon">&#9889;</span> Rule Quiz</a>
+      <a href="#notes" onclick="navTo('notes')"><span class="icon">&#9998;</span> Notes & Journal</a>
+    </div>
+  </nav>
+</aside>
+
+<header class="topbar">
+  <button class="hamburger" onclick="toggleSidebar()">&#9776;</button>
+  <div class="title">NIFTY EDGE v4.0</div>
+  <div class="search-box"><input type="text" id="searchInput" placeholder="Search rules, strategies, concepts..." oninput="handleSearch(this.value)"></div>
+  <div class="clock" id="clock"></div>
+</header>
+
+<main class="main" id="mainContent">
+
+<!-- ===== IRON RULES ===== -->
+<div class="section" id="iron-rules">
+  <div class="section-header open" onclick="toggleSection(this)">
+    <h2><span style="color:var(--red)">&#9888;</span> IRON RULES <span class="badge" style="background:var(--red);color:#fff">Never Break</span></h2>
+    <span class="chevron">&#9660;</span>
+  </div>
+  <div class="section-body open">
+    <div class="section-content">
+      <div class="rule-card critical"><div class="rule-title">1. NEVER trade against 15-min bias</div><div class="rule-desc">The SINGLE most important rule. This eliminates 50% of whipsaw losses. Bullish bias = only CALLS. Bearish bias = only PUTS.</div></div>
+      <div class="rule-card critical"><div class="rule-title">2. NEVER enter a mitigated OB</div><div class="rule-desc">If price already returned to the OB zone, the institution closed their position. The OB is DEAD.</div></div>
+      <div class="rule-card critical"><div class="rule-title">3. NEVER skip the tradable OB checklist</div><div class="rule-desc">Score every trade. 4 mandatory features + 1 confluence minimum. If any mandatory missing, SKIP no matter how tempting.</div></div>
+      <div class="rule-card critical"><div class="rule-title">4. NEVER move your SL further from entry</div><div class="rule-desc">Only closer. Moving SL away = adding risk to a losing trade = path to account destruction.</div></div>
+      <div class="rule-card critical"><div class="rule-title">5. NEVER risk more than 2% daily</div><div class="rule-desc">KILL SWITCH at 2% daily loss. Close all positions. Walk away. Non-negotiable. Weekly: 4%. Monthly: 8%.</div></div>
+      <div class="rule-card critical"><div class="rule-title">6. NEVER trade dead zone 12:00-13:30</div><div class="rule-desc">Low volume = unreliable BOS/CHoCH. OBs formed here have low mitigation probability. Manage existing only.</div></div>
+      <div class="rule-card important"><div class="rule-title">7. ALWAYS wait for 5-min candle CLOSE</div><div class="rule-desc">Before acting on a BOS or CHoCH. A wick is not a breakout. A wick is not a reversal. Wait for the body close.</div></div>
+      <div class="rule-card important"><div class="rule-title">8. ALWAYS journal every trade</div><div class="rule-desc">With full SMC details: OB type, BOS type, liquidity context, score, screenshots. No journal = no trade tomorrow.</div></div>
+      <div class="rule-card important"><div class="rule-title">9. ALWAYS pre-plan both scenarios</div><div class="rule-desc">Map bullish AND bearish entry levels before market open. Every trade is pre-planned. This eliminates FOMO and impulsive entries.</div></div>
+
+      <h3 style="margin:18px 0 10px;font-size:14px">Risk Limits</h3>
+      <table>
+        <tr><th>Control</th><th>Limit</th><th>Action</th></tr>
+        <tr><td>Daily loss</td><td style="color:var(--red);font-weight:700">2%</td><td>KILL SWITCH</td></tr>
+        <tr><td>Weekly loss</td><td style="color:var(--amber);font-weight:700">4%</td><td>Saturday review mandatory</td></tr>
+        <tr><td>Monthly drawdown</td><td style="color:var(--amber);font-weight:700">8%</td><td>5 days off, paper trade</td></tr>
+        <tr><td>Trades/day</td><td>5 max</td><td>Stop regardless of P&L</td></tr>
+        <tr><td>2 consecutive losses</td><td>Half size</td><td>Reduce next trade 50%</td></tr>
+        <tr><td>3 consecutive losses</td><td style="color:var(--red);font-weight:700">STOP</td><td>Done for the day</td></tr>
+        <tr><td>Concurrent positions</td><td>3 max</td><td>Wait for exit first</td></tr>
+        <tr><td>Premium risk/trade</td><td>1.5% capital</td><td>Non-negotiable</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SMC FRAMEWORK ===== -->
+<div class="section" id="smc-framework">
+  <div class="section-header" onclick="toggleSection(this)">
+    <h2><span style="color:var(--blue)">&#9670;</span> SMC Framework</h2>
+    <span class="chevron">&#9660;</span>
+  </div>
+  <div class="section-body">
+    <div class="section-content">
+
+      <h3 style="margin-bottom:10px">Order Blocks</h3>
+      <div class="rule-card info"><div class="rule-title">Bullish OB</div><div class="rule-desc">Last bearish (red) candle before bullish impulse that caused BOS on 5-min. Nifty: 15-80pts. BankNifty: 40-200pts.</div></div>
+      <div class="rule-card info"><div class="rule-title">Bearish OB</div><div class="rule-desc">Last bullish (green) candle before bearish impulse that caused BOS on 5-min.</div></div>
+      <div class="rule-card critical"><div class="rule-title">Critical: OB MUST cause BOS</div><div class="rule-desc">If the impulse didn't break any structural high/low, it is NOT a valid OB. No BOS = no OB.</div></div>
+      <div class="rule-card info"><div class="rule-title">Refinement: 15-min -> 5-min -> 1-min</div><div class="rule-desc">Reduce 50pt zone to 10-20pt entry zone. Check unmitigated. Check for liquidity wick (sniper entry at base/50% of wick).</div></div>
+      <div class="rule-card info"><div class="rule-title">Entry: Open / 50% / Wick</div><div class="rule-desc">OB Open = higher trigger, slightly worse R:R. 50% = better R:R. Wick base = sniper. SL below OB low + 3pt buffer.</div></div>
+
+      <h3 style="margin:18px 0 10px">FVG / Imbalance</h3>
+      <div class="rule-card info"><div class="rule-title">FVG is CONFLUENCE, not standalone</div><div class="rule-desc">Gap between candle 1 wick and candle 3 wick. Min 5pts Nifty, 15pts BankNifty. FVG after OB must be >= 2x OB size.</div></div>
+
+      <h3 style="margin:18px 0 10px">Break of Structure (BOS)</h3>
+      <table>
+        <tr><th>Type</th><th>Description</th><th>Strength</th></tr>
+        <tr><td style="color:var(--green);font-weight:700">Type 1</td><td>Body breaks wick</td><td>STRONGEST - preferred</td></tr>
+        <tr><td style="color:var(--amber)">Type 2</td><td>Body breaks body</td><td>Valid but weaker</td></tr>
+        <tr><td style="color:var(--red)">Type 3</td><td>Wick breaks wick</td><td>WEAKEST - avoid</td></tr>
+      </table>
+      <p style="font-size:12px;color:var(--dim);margin:8px 0">Minimum: Nifty 5pts, BankNifty 15pts. BOS with volume > 1.5x avg = stronger. Dead zone BOS needs 2x avg volume.</p>
+
+      <h3 style="margin:18px 0 10px">CHoCH (Change of Character)</h3>
+      <div class="rule-card critical"><div class="rule-title">Two Rules MUST confirm reversal</div><div class="rule-desc">Rule 1: Impulse breaks structural point (CHoCH). Rule 2: Successful retrace breaks structure again. BOTH needed. Single CHoCH = possible liquidity grab.</div></div>
+
+      <h3 style="margin:18px 0 10px">Liquidity</h3>
+      <div class="rule-card info"><div class="rule-title">Where it sits</div><div class="rule-desc">Above every high, below every low. EQL/EQH = MASSIVE pools. PDH/PDL swept 60%+ of days in first 30min. Round numbers (22000, 22500). ORB H/L swept 10:00-11:00.</div></div>
+
+      <h3 style="margin:18px 0 10px">Tradable OB Checklist (8 Features)</h3>
+      <table>
+        <tr><th>#</th><th>Feature</th><th>Required?</th></tr>
+        <tr><td>1</td><td>OB caused BOS (Type 1 preferred)</td><td style="color:var(--green);font-weight:700">MANDATORY</td></tr>
+        <tr><td>2</td><td>FVG >= 2x OB size</td><td style="color:var(--green);font-weight:700">MANDATORY</td></tr>
+        <tr><td>3</td><td>R:R >= 3:1</td><td style="color:var(--green);font-weight:700">MANDATORY</td></tr>
+        <tr><td>4</td><td>Unmitigated</td><td style="color:var(--green);font-weight:700">MANDATORY</td></tr>
+        <tr><td>5</td><td>Aligns with 15-min bias</td><td style="color:var(--green);font-weight:700">MANDATORY</td></tr>
+        <tr><td>6</td><td>At S/R or Flip Zone</td><td style="color:var(--blue)">Confluence</td></tr>
+        <tr><td>7</td><td>Takes out opposing OB</td><td style="color:var(--blue)">Confluence</td></tr>
+        <tr><td>8</td><td>Bullish OB below EQL / Bearish above EQH</td><td style="color:var(--amber)">VERY HIGH confluence</td></tr>
+      </table>
+      <p style="font-size:12px;color:var(--amber);margin-top:8px;font-weight:600">Minimum: 4 mandatory + 1 confluence = tradable. Any mandatory missing = SKIP.</p>
+
+      <h3 style="margin:18px 0 10px">Two Rules & Entry Types</h3>
+      <div class="rule-card info"><div class="rule-title">Entry 1 (Riskier)</div><div class="rule-desc">At OB from first BOS (impulse). Higher R:R, lower win rate (~35-40%). Use with HALF size once proven.</div></div>
+      <div class="rule-card info"><div class="rule-title">Entry 2 (Safer) - RECOMMENDED</div><div class="rule-desc">At OB from second BOS (after successful retrace). Confirmed direction. Higher win rate (~50-55%). Start here for first 3 months.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 4 STRATEGIES ===== -->
+<div class="section" id="strategies">
+  <div class="section-header" onclick="toggleSection(this)">
+    <h2><span style="color:var(--green)">&#9733;</span> The 4 SMC Strategies</h2>
+    <span class="chevron">&#9660;</span>
+  </div>
+  <div class="section-body">
+    <div class="section-content">
+      <div class="strat-grid">
+
+        <div class="strat-card s11">
+          <h3>S11: Liquidity Sweep Reversal</h3>
+          <div class="stats">
+            <div class="stat"><div class="val" style="color:var(--green)">48%</div><div class="lbl">Win Rate</div></div>
+            <div class="stat"><div class="val">1:3.3</div><div class="lbl">R:R</div></div>
+            <div class="stat"><div class="val" style="color:var(--green)">+5,270</div><div class="lbl">EV/Trade</div></div>
+            <div class="stat"><div class="val">16,500</div><div class="lbl">Avg Win</div></div>
+          </div>
+          <ol class="steps">
+            <li>Mark liquidity pools (PDH/PDL, EQL/EQH, ORB, round #s)</li>
+            <li>Wait for price to SWEEP a level</li>
+            <li>Identify strong reversal candle (body closes back inside)</li>
+            <li>Find OB at sweep point, check tradable features</li>
+            <li>Enter: aggressive on close, conservative at OB limit</li>
+            <li>T1: 1st structural opposition (40%), T2: 2nd (30%), trail 30%</li>
+          </ol>
+        </div>
+
+        <div class="strat-card s12">
+          <h3>S12: FVG Fill + OB Confluence</h3>
+          <div class="stats">
+            <div class="stat"><div class="val" style="color:var(--green)">52%</div><div class="lbl">Win Rate</div></div>
+            <div class="stat"><div class="val">1:2.4</div><div class="lbl">R:R</div></div>
+            <div class="stat"><div class="val" style="color:var(--green)">+3,590</div><div class="lbl">EV/Trade</div></div>
+            <div class="stat"><div class="val">12,000</div><div class="lbl">Avg Win</div></div>
+          </div>
+          <ol class="steps">
+            <li>Prerequisite: trend confirmed on 15-min (both rules)</li>
+            <li>Impulse on 5-min creates clear FVG</li>
+            <li>Wait for retrace into FVG + OB overlap zone</li>
+            <li>Limit order at overlap, SL below OB + 3pts</li>
+            <li>T1: impulse high (50%), trail rest with PA</li>
+            <li>Skip if FVG fills completely through OB</li>
+          </ol>
+        </div>
+
+        <div class="strat-card s13">
+          <h3>S13: BOS Continuation</h3>
+          <div class="stats">
+            <div class="stat"><div class="val" style="color:var(--green)">45%</div><div class="lbl">Win Rate</div></div>
+            <div class="stat"><div class="val">1:2.6</div><div class="lbl">R:R</div></div>
+            <div class="stat"><div class="val" style="color:var(--green)">+2,925</div><div class="lbl">EV/Trade</div></div>
+            <div class="stat"><div class="val">14,500</div><div class="lbl">Avg Win</div></div>
+          </div>
+          <ol class="steps">
+            <li>BOS on 5-min (Type 1 preferred: body breaks wick)</li>
+            <li>Identify OB that caused the BOS</li>
+            <li>Refine to tight zone, verify unmitigated + FVG + bias</li>
+            <li>Limit order at OB open or 50%</li>
+            <li>Wait for mitigation (price returns to OB)</li>
+            <li>T1: BOS level (40%), T2: 1.5x range (30%), trail 30%</li>
+          </ol>
+        </div>
+
+        <div class="strat-card s14">
+          <h3>S14: CHoCH Reversal</h3>
+          <div class="stats">
+            <div class="stat"><div class="val" style="color:var(--green)">42%</div><div class="lbl">Win Rate</div></div>
+            <div class="stat"><div class="val">1:3.3</div><div class="lbl">R:R</div></div>
+            <div class="stat"><div class="val" style="color:var(--green)">+5,030</div><div class="lbl">EV/Trade</div></div>
+            <div class="stat"><div class="val">20,000</div><div class="lbl">Avg Win</div></div>
+          </div>
+          <ol class="steps">
+            <li>Price is trending (e.g., bearish: LLs and LHs)</li>
+            <li>CHoCH: price breaks above most recent LH</li>
+            <li><strong>WAIT. Do NOT enter.</strong> Could be liquidity grab.</li>
+            <li>Price retraces, then breaks CHoCH high again = CONFIRMED</li>
+            <li>Enter at OB from retrace BOS, SL below OB + 3pts</li>
+            <li>T1: last structural point (30%), T2: old trend origin (30%), trail 40%</li>
+          </ol>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== KILLZONES ===== -->
+<div class="section" id="killzones">
+  <div class="section-header" onclick="toggleSection(this)">
+    <h2><span style="color:var(--amber)">&#9201;</span> Killzones (Indian Market)</h2>
+    <span class="chevron">&#9660;</span>
+  </div>
+  <div class="section-body">
+    <div class="section-content">
+      <div class="kz-timeline">
+        <div class="kz-bar kz1"><div class="kz-dot"></div><div class="kz-time">09:20 - 10:30</div><div class="kz-name" style="color:var(--green)">Opening Drive</div><div class="kz-desc">BEST WINDOW. Highest institutional volume. PDH/PDL sweeps. Strongest OBs. S11, S13, S14.</div></div>
+        <div class="kz-bar kz2"><div class="kz-dot"></div><div class="kz-time">10:30 - 12:00</div><div class="kz-name" style="color:var(--blue)">Mid-Morning</div><div class="kz-desc">OB mitigations from morning. FVG fills. Safest entry window (Entry 2 setups). S12, S13.</div></div>
+        <div class="kz-bar kz3"><div class="kz-dot"></div><div class="kz-time">12:00 - 13:30</div><div class="kz-name" style="color:var(--red)">DEAD ZONE</div><div class="kz-desc">NO NEW ENTRIES. Low volume. Unreliable BOS/CHoCH. Wide spreads. Manage existing only.</div></div>
+        <div class="kz-bar kz4"><div class="kz-dot"></div><div class="kz-time">13:30 - 14:30</div><div class="kz-name" style="color:var(--amber)">Afternoon Drive</div><div class="kz-desc">Reversals, morning range sweeps, institutional repositioning. Last entry window. S11, S14.</div></div>
+        <div class="kz-bar kz5"><div class="kz-dot"></div><div class="kz-time">14:30 - 15:10</div><div class="kz-name" style="color:var(--dim)">Exit Only</div><div class="kz-desc">NO NEW ENTRIES. Square off all by 15:10. Expiry day: exit by 14:30. Mark OBs for tomorrow.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== OPTION BUYING ===== -->
+<div class="section" id="option-buying">
+  <div class="section-header" onclick="toggleSection(this)">
+    <h2><span style="color:var(--green)">&#8593;</span> Option Buying Rules</h2>
+    <span class="chevron">&#9660;</span>
+  </div>
+  <div class="section-body">
+    <div class="section-content">
+      <h3 style="margin-bottom:10px">Strike Selection</h3>
+      <table>
+        <tr><th>Setup</th><th>Strike</th><th>Delta</th></tr>
+        <tr><td>High conviction (4 mandatory + 2 confluence + OI)</td><td style="font-weight:700">ATM</td><td>0.45-0.55</td></tr>
+        <tr><td>Standard (4 mandatory + 1 confluence)</td><td>1 OTM</td><td>0.35-0.45</td></tr>
+        <tr><td>Speculative - RARE (massive sweep + event)</td><td>2 OTM</td><td>0.25-0.35</td></tr>
+      </table>
+      <h3 style="margin:14px 0 8px">Expiry Selection</h3>
+      <div class="rule-card info"><div class="rule-desc">Mon-Wed: current week (max gamma). Thursday: next week (avoid theta crush). Friday+: next week.</div></div>
+      <h3 style="margin:14px 0 8px">Theta for 15-45 min holds</h3>
+      <div class="rule-card info"><div class="rule-desc">ATM: Rs 4-8/lot/hour (negligible). Expiry day: 3-5x normal. Rule: premium declining while underlying flat = THETA WINNING = exit.</div></div>
+      <div class="rule-card critical"><div class="rule-title">ALWAYS LIMIT orders</div><div class="rule-desc">Never market orders. Limit at mid-price. Aggressive: 1 tick above mid. Stale premium (spread > Rs 5 ATM): avoid that strike.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PA TRAILING ===== -->
+<div class="section" id="trailing">
+  <div class="section-header" onclick="toggleSection(this)">
+    <h2><span style="color:var(--amber)">&#8689;</span> PA Trailing Stop System</h2>
+    <span class="chevron">&#9660;</span>
+  </div>
+  <div class="section-body">
+    <div class="section-content">
+      <div class="rule-card info"><div class="rule-title">Step 1: Initial SL</div><div class="rule-desc">Below OB low (bullish) / above OB high (bearish) + 3pt buffer. ONLY hard stop.</div></div>
+      <div class="rule-card info"><div class="rule-title">Step 2: At Target 1</div><div class="rule-desc">Book 40% of position. Move SL to BREAKEVEN on remaining 60%.</div></div>
+      <div class="rule-card info"><div class="rule-title">Step 3: Begin Trailing</div><div class="rule-desc">After T1, use 5-min swing structure. Each new Higher Low = new trailing SL level (below HL - 3pts).</div></div>
+      <div class="rule-card important"><div class="rule-title">Step 4: EXIT Trigger</div><div class="rule-desc">5-min candle BODY closes below most recent HL = EXIT. Use BODIES, not wicks. Wicks are noise.</div></div>
+      <div class="rule-card info"><div class="rule-title">Step 5: At Target 2</div><div class="rule-desc">Book 30%. Trail remaining 30% with same method.</div></div>
+      <div class="rule-card critical"><div class="rule-title">Step 6: Time Override</div><div class="rule-desc">Past 14:30 = start exiting. Past 15:00 = exit EVERYTHING.</div></div>
+      <h3 style="margin:14px 0 8px">Advanced</h3>
+      <div class="rule-card info"><div class="rule-desc"><strong>Strong trend (steep HLs):</strong> Trail below 2nd most recent HL. <strong>Choppy:</strong> Tighten to most recent HL. <strong>VWAP:</strong> Don't trail below VWAP if bullish. <strong>Theta:</strong> If premium declining while price flat = exit trail.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== OI CONFLUENCE ===== -->
+<div class="section" id="oi-confluence">
+  <div class="section-header" onclick="toggleSection(this)">
+    <h2><span style="color:var(--blue)">&#8644;</span> SMC + OI Confluence</h2>
+    <span class="chevron">&#9660;</span>
+  </div>
+  <div class="section-body">
+    <div class="section-content">
+      <p style="font-size:13px;margin-bottom:12px;color:var(--amber)">SMC = WHERE institutions WERE (footprints). OI = WHERE they ARE NOW (live GPS). Combined = ultimate edge.</p>
+      <table>
+        <tr><th>Rule</th><th>Signal</th><th>Action</th></tr>
+        <tr><td>OB at Max OI Strike</td><td>Bullish OB at highest Put OI</td><td style="color:var(--green);font-weight:700">FULL SIZE</td></tr>
+        <tr><td>OI Confirms OB</td><td>Put OI increasing near Bullish OB</td><td>Standard size</td></tr>
+        <tr><td style="color:var(--red)">OI Contradicts OB</td><td>Put OI decreasing + Call OI up</td><td style="color:var(--red);font-weight:700">SKIP</td></tr>
+        <tr><td>PCR + CHoCH</td><td>Bullish CHoCH + PCR rising 0.8->1.2+</td><td>Double confirmation</td></tr>
+        <tr><td>Max Pain Target</td><td>Trade target = Max Pain level</td><td>Stronger target (expiry)</td></tr>
+      </table>
+      <div class="rule-card info" style="margin-top:12px"><div class="rule-desc">Monitor every 3 min: OI change top 5 strikes (CE+PE), PCR total + change, Max Pain level, Highest OI Call/Put. Source: Sensibull, Opstra, Kite.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ADVANCED TOOLS ===== -->
+<div class="section" id="advanced-tools">
+  <div class="section-header" onclick="toggleSection(this)">
+    <h2><span style="color:var(--blue)">&#9881;</span> Advanced Confluence Tools</h2>
+    <span class="chevron">&#9660;</span>
+  </div>
+  <div class="section-body">
+    <div class="section-content">
+      <div class="tool-grid">
+        <div class="tool-card"><h4>Volume Profile</h4><ul><li><strong>POC:</strong> Most volume. OB at POC = highest prob.</li><li><strong>VAH/VAL:</strong> 70% volume zone boundaries. OB at VAL (bullish) or VAH (bearish) = strong.</li><li><strong>LVN:</strong> Price moves fast. FVGs align here.</li><li>BOS above VAH with volume = genuine. No volume = likely sweep.</li></ul></div>
+        <div class="tool-card"><h4>Delta Volume</h4><ul><li>Positive delta at Bullish OB = buyers stepping in.</li><li>Negative delta at Bullish OB = warning, may break.</li><li>BOS candle with high delta = genuine institutional move.</li><li><strong>Sweep + delta flip = highest-conviction S11 entry.</strong></li></ul></div>
+        <div class="tool-card"><h4>Anchored VWAP</h4><ul><li>Anchor from OB origin: pullbacks to aVWAP often = OB zone.</li><li>Anchor from day open: above = bullish, below = bearish.</li><li>Anchor from sweep low: price stays above = reversal holding.</li></ul></div>
+        <div class="tool-card"><h4>IV Percentile</h4><ul><li><strong>IVP &lt;30:</strong> Cheap options. Full size buying.</li><li><strong>30-50:</strong> Normal. Standard size.</li><li><strong>50-70:</strong> Expensive. Reduce 25%. ATM only.</li><li><strong>&gt;70:</strong> Very expensive. Reduce 50%. Favor selling.</li></ul></div>
+        <div class="tool-card"><h4>Multi-Index Divergence</h4><ul><li>Both Nifty + BankNifty BOS = STRONG, full size.</li><li>One BOS, other doesn't confirm = half size.</li><li>Opposite BOS = CONFLICTING, stand aside.</li><li>BankNifty often leads by 5-10 min.</li></ul></div>
+        <div class="tool-card"><h4>Sector Rotation</h4><ul><li>3+ heavyweights moving with BOS = genuine.</li><li>Single stock driving index = fragile BOS.</li><li>Check NSE heatmap or TradingView.</li></ul></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PRE-TRADE CHECKLIST ===== -->
+<div class="section" id="checklist">
+  <div class="section-header" onclick="toggleSection(this)">
+    <h2><span style="color:var(--green)">&#9745;</span> Pre-Trade Checklist <span class="badge" style="background:var(--green);color:#000">Interactive</span></h2>
+    <span class="chevron">&#9660;</span>
+  </div>
+  <div class="section-body">
+    <div class="section-content">
+      <div class="checklist-container" id="checklistContainer">
+        <div class="check-item" onclick="toggleCheck(this)"><input type="checkbox" onchange="updateGoNogo()"><label>15-min bias determined?</label><select onclick="event.stopPropagation()"><option>Select</option><option>Bullish</option><option>Bearish</option><option>Neutral</option></select></div>
+        <div class="check-item" onclick="toggleCheck(this)"><input type="checkbox" onchange="updateGoNogo()"><label>5-min structure mapped? (Highs, lows, OBs, FVGs)</label></div>
+        <div class="check-item" onclick="toggleCheck(this)"><input type="checkbox" onchange="updateGoNogo()"><label>Liquidity levels marked? (PDH/PDL/EQL/EQH/Round#)</label></div>
+        <div class="check-item" onclick="toggleCheck(this)"><input type="checkbox" onchange="updateGoNogo()"><label>OB meets tradable criteria? (4 mandatory + 1 confluence)</label></div>
+        <div class="check-item" onclick="toggleCheck(this)"><input type="checkbox" onchange="updateGoNogo()"><label>BOS confirmed?</label><select onclick="event.stopPropagation()"><option>Select</option><option>Type 1</option><option>Type 2</option><option>Type 3</option></select></div>
+        <div class="check-item" onclick="toggleCheck(this)"><input type="checkbox" onchange="updateGoNogo()"><label>Two rules met? (Impulse + Successful retrace)</label></div>
+        <div class="check-item" onclick="toggleCheck(this)"><input type="checkbox" onchange="updateGoNogo()"><label>R:R >= 3:1?</label></div>
+        <div class="check-item" onclick="toggleCheck(this)"><input type="checkbox" onchange="updateGoNogo()"><label>OI confluence checked?</label></div>
+        <div class="check-item" onclick="toggleCheck(this)"><input type="checkbox" onchange="updateGoNogo()"><label>IV Percentile checked?</label><select onclick="event.stopPropagation()"><option>Select</option><option>&lt;30 (cheap)</option><option>30-50 (normal)</option><option>50-70 (expensive)</option><option>&gt;70 (very expensive)</option></select></div>
+        <div class="check-item" onclick="toggleCheck(this)"><input type="checkbox" onchange="updateGoNogo()"><label>Trade score >= 8/12?</label></div>
+        <div class="check-item" onclick="toggleCheck(this)"><input type="checkbox" onchange="updateGoNogo()"><label>Position size within risk limits?</label></div>
+        <div class="check-item" onclick="toggleCheck(this)"><input type="checkbox" onchange="updateGoNogo()"><label>Stop loss on exchange?</label></div>
+        <div class="check-item" onclick="toggleCheck(this)"><input type="checkbox" onchange="updateGoNogo()"><label>Within active killzone?</label></div>
+        <div class="check-item" onclick="toggleCheck(this)"><input type="checkbox" onchange="updateGoNogo()"><label>Emotional state: calm and disciplined?</label></div>
+      </div>
+      <div class="go-nogo nogo" id="goNogo">DO NOT TRADE - Complete all checks</div>
+      <div style="text-align:center;margin-top:12px"><button class="btn btn-dim" onclick="resetChecklist()">Reset Checklist</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TRADE SCORING ===== -->
+<div class="section" id="scoring">
+  <div class="section-header" onclick="toggleSection(this)">
+    <h2><span style="color:var(--amber)">&#9875;</span> Trade Scoring Calculator <span class="badge" style="background:var(--amber);color:#000">Interactive</span></h2>
+    <span class="chevron">&#9660;</span>
+  </div>
+  <div class="section-body">
+    <div class="section-content">
+      <div class="score-grid" id="scoreGrid">
+        <div class="score-item"><label>15-min bias alignment</label><select onchange="updateScore()"><option value="0">0 - Against bias</option><option value="1">1 - Neutral</option><option value="2">2 - Perfect match</option></select></div>
+        <div class="score-item"><label>OB quality (tradable features)</label><select onchange="updateScore()"><option value="0">0 - Less than 3 mandatory</option><option value="1">1 - 3 mandatory + some</option><option value="2">2 - 4+ mandatory + FVG + unmitigated</option></select></div>
+        <div class="score-item"><label>BOS quality</label><select onchange="updateScore()"><option value="0">0 - Type 2/3 or low volume</option><option value="1">1 - Type 1 + above-avg volume</option></select></div>
+        <div class="score-item"><label>Liquidity context</label><select onchange="updateScore()"><option value="0">0 - No clear narrative</option><option value="1">1 - Some liquidity context</option><option value="2">2 - OB after sweep + EQL/EQH</option></select></div>
+        <div class="score-item"><label>OI confluence</label><select onchange="updateScore()"><option value="0">0 - Conflicting/neutral</option><option value="1">1 - OI supports direction</option></select></div>
+        <div class="score-item"><label>Time of day (killzone)</label><select onchange="updateScore()"><option value="0">0 - Dead zone / last 30 min</option><option value="1">1 - Active killzone</option></select></div>
+        <div class="score-item"><label>Risk:Reward ratio</label><select onchange="updateScore()"><option value="0">0 - R:R less than 3:1</option><option value="1">1 - R:R >= 3:1</option></select></div>
+        <div class="score-item"><label>Two rules confirmation</label><select onchange="updateScore()"><option value="0">0 - Only first BOS</option><option value="1">1 - Both impulse + retrace</option></select></div>
+        <div class="score-item"><label>Emotional state</label><select onchange="updateScore()"><option value="0">0 - FOMO / revenge / recovering</option><option value="1">1 - Calm, disciplined</option></select></div>
+      </div>
+      <div class="score-result" id="scoreResult" style="background:rgba(255,71,87,.1);color:var(--red);border:2px solid var(--red)">
+        <div class="score-num">0</div>
+        <div class="score-label">/ 12 - NO TRADE - Wait for better setup</div>
+      </div>
+      <div style="text-align:center"><button class="btn btn-dim" onclick="resetScore()">Reset Score</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== FLASHCARDS ===== -->
+<div class="section" id="flashcards">
+  <div class="section-header" onclick="toggleSection(this)">
+    <h2><span style="color:var(--amber)">&#9889;</span> Rule Quiz / Flashcards <span class="badge" style="background:var(--blue);color:#fff">25 Cards</span></h2>
+    <span class="chevron">&#9660;</span>
+  </div>
+  <div class="section-body">
+    <div class="section-content">
+      <div class="flashcard-area">
+        <div class="fc-progress" id="fcProgress">Card 1 of 25</div>
+        <div class="flashcard" id="flashcard">
+          <div class="q-label">QUESTION</div>
+          <div class="q-text" id="fcQuestion"></div>
+          <div class="a-text" id="fcAnswer" style="display:none"></div>
+        </div>
+        <div class="fc-controls">
+          <button class="btn btn-dim" onclick="fcPrev()">&#9664; Prev</button>
+          <button class="btn btn-blue" id="fcRevealBtn" onclick="fcReveal()">Show Answer</button>
+          <button class="btn btn-dim" onclick="fcNext()">Next &#9654;</button>
+        </div>
+        <div class="fc-controls" id="fcSelfAssess" style="display:none;margin-top:10px">
+          <button class="btn btn-green" onclick="fcGotIt()">Got It</button>
+          <button class="btn btn-red" onclick="fcReview()">Review Again</button>
+        </div>
+        <div class="fc-score">
+          <span style="color:var(--green)" id="fcCorrect">Correct: 0</span>
+          <span style="color:var(--red)" id="fcWrong">Review: 0</span>
+        </div>
+        <div style="text-align:center;margin-top:10px"><button class="btn btn-dim" onclick="fcReset()">Reset Quiz</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== NOTES ===== -->
+<div class="section" id="notes">
+  <div class="section-header" onclick="toggleSection(this)">
+    <h2><span style="color:var(--green)">&#9998;</span> Personal Notes & Journal <span class="badge" style="background:var(--green);color:#000">Saved Locally</span></h2>
+    <span class="chevron">&#9660;</span>
+  </div>
+  <div class="section-body">
+    <div class="section-content">
+      <div class="notes-area">
+        <div class="notes-section">
+          <h3>Daily Notes</h3>
+          <p style="font-size:12px;color:var(--dim);margin-bottom:8px" id="todayDate"></p>
+          <textarea id="dailyNotes" placeholder="Today's observations, market structure notes, bias, key levels..."></textarea>
+          <div style="margin-top:8px"><button class="btn btn-green" onclick="saveDailyNote()">Save Daily Note</button></div>
+          <div id="dailyNotesList" style="margin-top:14px"></div>
+        </div>
+        <div class="notes-section">
+          <h3>Trading Observations (Persistent)</h3>
+          <textarea id="observations" placeholder="Patterns you've noticed, rule refinements, strategy observations..."></textarea>
+          <div style="margin-top:8px"><button class="btn btn-blue" onclick="saveObservation()">Save Observation</button></div>
+          <div id="observationsList" style="margin-top:14px"></div>
+        </div>
+        <div style="margin-top:16px;text-align:center"><button class="btn btn-red" onclick="clearAllNotes()">Clear All Notes</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ===== CLOCK =====
+function updateClock(){const n=new Date();const o={timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false};document.getElementById('clock').textContent='IST '+n.toLocaleTimeString('en-IN',o)}
+updateClock();setInterval(updateClock,1000);
+
+// ===== SIDEBAR =====
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('overlay').classList.toggle('show')}
+function navTo(id){if(window.innerWidth<=768)toggleSidebar();document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});document.querySelectorAll('.sidebar nav a').forEach(a=>a.classList.remove('active'));const link=document.querySelector(`a[href="#${id}"]`);if(link)link.classList.add('active');const sec=document.getElementById(id);const hdr=sec.querySelector('.section-header');if(!hdr.classList.contains('open')){hdr.classList.add('open');hdr.nextElementSibling.classList.add('open')}}
+
+// ===== SECTIONS =====
+function toggleSection(el){el.classList.toggle('open');el.nextElementSibling.classList.toggle('open')}
+
+// ===== CHECKLIST =====
+function toggleCheck(item){const cb=item.querySelector('input[type=checkbox]');cb.checked=!cb.checked;item.classList.toggle('checked',cb.checked);updateGoNogo()}
+function updateGoNogo(){const checks=document.querySelectorAll('#checklistContainer input[type=checkbox]');const all=Array.from(checks).every(c=>c.checked);const el=document.getElementById('goNogo');if(all){el.className='go-nogo go';el.textContent='TAKE THE TRADE'}else{const cnt=Array.from(checks).filter(c=>c.checked).length;el.className='go-nogo nogo';el.textContent=`DO NOT TRADE - ${checks.length-cnt} checks remaining`}}
+function resetChecklist(){document.querySelectorAll('#checklistContainer input[type=checkbox]').forEach(c=>{c.checked=false;c.closest('.check-item').classList.remove('checked')});document.querySelectorAll('#checklistContainer select').forEach(s=>s.selectedIndex=0);updateGoNogo()}
+
+// ===== SCORING =====
+function updateScore(){const sels=document.querySelectorAll('#scoreGrid select');let total=0;sels.forEach(s=>total+=parseInt(s.value));const el=document.getElementById('scoreResult');if(total>=9){el.style.background='rgba(0,212,170,.1)';el.style.color='var(--green)';el.style.borderColor='var(--green)';el.innerHTML=`<div class="score-num">${total}</div><div class="score-label">/ 12 - FULL SIZE - Take the Trade</div>`}else if(total===8){el.style.background='rgba(255,165,2,.1)';el.style.color='var(--amber)';el.style.borderColor='var(--amber)';el.innerHTML=`<div class="score-num">${total}</div><div class="score-label">/ 12 - HALF SIZE Entry</div>`}else{el.style.background='rgba(255,71,87,.1)';el.style.color='var(--red)';el.style.borderColor='var(--red)';el.innerHTML=`<div class="score-num">${total}</div><div class="score-label">/ 12 - NO TRADE - Wait for better setup</div>`}}
+function resetScore(){document.querySelectorAll('#scoreGrid select').forEach(s=>s.selectedIndex=0);updateScore()}
+
+// ===== FLASHCARDS =====
+const flashcards=[
+{q:"What is a Bullish Order Block?",a:"The last bearish candle before a bullish impulse that caused a Break of Structure."},
+{q:"What is a Bearish Order Block?",a:"The last bullish candle before a bearish impulse that caused a Break of Structure."},
+{q:"What must an OB do to be valid?",a:"It MUST cause a Break of Structure (BOS). No BOS = not a valid OB."},
+{q:"What are the 3 types of BOS?",a:"Type 1 (body breaks wick - preferred), Type 2 (body breaks body - valid), Type 3 (wick breaks wick - weakest, avoid)."},
+{q:"What are the 2 rules for trend confirmation?",a:"Rule 1: Impulse that breaks a structural point. Rule 2: Successful retrace that also breaks structure. BOTH needed."},
+{q:"What could a single BOS against the trend be?",a:"A liquidity grab. Do NOT assume reversal until the successful retrace (Rule 2) confirms."},
+{q:"What is the minimum FVG size for Nifty?",a:"5 points on 5-min chart."},
+{q:"What is the FVG-to-OB ratio rule?",a:"Imbalance after OB must be at least 2x the OB size to confirm institutional involvement."},
+{q:"What is the minimum R:R for a tradable OB?",a:"3:1 (3x the OB size as target)."},
+{q:"Where does liquidity sit in a bullish trend?",a:"Below every low. Breakout traders have sell stops there. Institutions sweep these."},
+{q:"What are Equal Lows (EQL)?",a:"Two or more lows at similar level = MASSIVE liquidity pool. Institutions will sweep these."},
+{q:"How often is PDH/PDL swept in the first 30 min?",a:"60%+ of trading days."},
+{q:"What is Entry 1 vs Entry 2?",a:"Entry 1: At OB from first BOS (riskier, higher R:R). Entry 2: At OB after successful retrace BOS (safer, higher win rate)."},
+{q:"What is the dead zone?",a:"12:00-13:30 IST. Low volume, unreliable BOS/CHoCH. NO new entries."},
+{q:"What is the most important killzone?",a:"09:20-10:30 Opening Drive. Highest institutional volume, strongest OBs."},
+{q:"What delta should ATM options have for SMC entries?",a:"0.45-0.55 for high conviction. 0.35-0.45 for standard. 0.25-0.35 for speculative (rare)."},
+{q:"Max daily loss allowed?",a:"2% of capital. Non-negotiable KILL SWITCH."},
+{q:"How to trail stops with price action?",a:"Move SL below each new 5-min Higher Low. Exit when candle BODY closes below the most recent HL."},
+{q:"What makes SMC+OI confluence unique to India?",a:"Real-time OI shows WHERE institutions ARE. SMC shows WHERE they WERE. Both together = footprints + live GPS."},
+{q:"When to use Entry 1 vs Entry 2?",a:"Start with Entry 2 for first 3 months (safer). Add Entry 1 with HALF size once win rate is proven at 50%+."},
+{q:"What invalidates an OB order?",a:"If the range breaks (structural low for bullish, structural high for bearish) without price reaching the OB."},
+{q:"What is the 40/30/30 exit rule?",a:"Book 40% at Target 1, 30% at Target 2, trail remaining 30% with swing structure."},
+{q:"What is IVP below 30?",a:"Options are CHEAP. Ideal for buying. Use full position size."},
+{q:"What confirms an OB at POC (Volume Profile)?",a:"OB at Point of Control = highest probability entry. POC is where institutions traded most."},
+{q:"What is the single most important rule?",a:"NEVER trade against 15-min bias. This eliminates 50% of losses."}
+];
+let fcIdx=0,fcRevealed=false,fcCorrectCount=0,fcWrongCount=0;
+function fcRender(){const c=flashcards[fcIdx];document.getElementById('fcQuestion').textContent=c.q;document.getElementById('fcAnswer').textContent=c.a;document.getElementById('fcAnswer').style.display='none';document.getElementById('flashcard').classList.remove('revealed');document.getElementById('fcRevealBtn').style.display='';document.getElementById('fcSelfAssess').style.display='none';document.getElementById('fcProgress').textContent=`Card ${fcIdx+1} of ${flashcards.length}`;fcRevealed=false}
+function fcReveal(){document.getElementById('fcAnswer').style.display='';document.getElementById('flashcard').classList.add('revealed');document.getElementById('fcRevealBtn').style.display='none';document.getElementById('fcSelfAssess').style.display='flex';fcRevealed=true}
+function fcNext(){fcIdx=(fcIdx+1)%flashcards.length;fcRender()}
+function fcPrev(){fcIdx=(fcIdx-1+flashcards.length)%flashcards.length;fcRender()}
+function fcGotIt(){fcCorrectCount++;document.getElementById('fcCorrect').textContent='Correct: '+fcCorrectCount;fcNext()}
+function fcReview(){fcWrongCount++;document.getElementById('fcWrong').textContent='Review: '+fcWrongCount;fcNext()}
+function fcReset(){fcIdx=0;fcCorrectCount=0;fcWrongCount=0;document.getElementById('fcCorrect').textContent='Correct: 0';document.getElementById('fcWrong').textContent='Review: 0';fcRender()}
+fcRender();
+
+// ===== NOTES =====
+function getLS(k){try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}}
+function setLS(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function saveDailyNote(){const txt=document.getElementById('dailyNotes').value.trim();if(!txt)return;const notes=getLS('ne_daily');const d=new Date().toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',year:'numeric',month:'short',day:'numeric'});const t=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'});notes.unshift({date:d+' '+t,text:txt});setLS('ne_daily',notes);document.getElementById('dailyNotes').value='';renderDailyNotes()}
+function saveObservation(){const txt=document.getElementById('observations').value.trim();if(!txt)return;const notes=getLS('ne_obs');const d=new Date().toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',year:'numeric',month:'short',day:'numeric'});notes.unshift({date:d,text:txt});setLS('ne_obs',notes);document.getElementById('observations').value='';renderObservations()}
+function renderDailyNotes(){const el=document.getElementById('dailyNotesList');const notes=getLS('ne_daily');el.innerHTML=notes.map(n=>`<div class="note-entry"><div class="note-date">${n.date}</div><div class="note-text">${escHtml(n.text)}</div></div>`).join('')}
+function renderObservations(){const el=document.getElementById('observationsList');const notes=getLS('ne_obs');el.innerHTML=notes.map(n=>`<div class="note-entry"><div class="note-date">${n.date}</div><div class="note-text">${escHtml(n.text)}</div></div>`).join('')}
+function clearAllNotes(){if(confirm('Clear ALL saved notes? This cannot be undone.')){localStorage.removeItem('ne_daily');localStorage.removeItem('ne_obs');renderDailyNotes();renderObservations()}}
+function escHtml(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+document.getElementById('todayDate').textContent=new Date().toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',weekday:'long',year:'numeric',month:'long',day:'numeric'});
+renderDailyNotes();renderObservations();
+
+// ===== SEARCH =====
+function handleSearch(q){q=q.trim().toLowerCase();document.querySelectorAll('mark').forEach(m=>{const p=m.parentNode;p.replaceChild(document.createTextNode(m.textContent),m);p.normalize()});if(!q||q.length<2)return;const main=document.getElementById('mainContent');const walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null);const matches=[];while(walker.nextNode()){const node=walker.currentNode;if(node.parentElement.tagName==='SCRIPT'||node.parentElement.tagName==='STYLE')continue;const idx=node.textContent.toLowerCase().indexOf(q);if(idx>=0)matches.push(node)}
+matches.forEach(node=>{const txt=node.textContent;const idx=txt.toLowerCase().indexOf(q);if(idx<0)return;const before=txt.substring(0,idx);const match=txt.substring(idx,idx+q.length);const after=txt.substring(idx+q.length);const span=document.createElement('span');span.innerHTML=escHtml(before)+'<mark>'+escHtml(match)+'</mark>'+escHtml(after);node.parentNode.replaceChild(span,node)});
+if(matches.length>0){const first=document.querySelector('mark');if(first){const sec=first.closest('.section');if(sec){const hdr=sec.querySelector('.section-header');if(!hdr.classList.contains('open')){hdr.classList.add('open');hdr.nextElementSibling.classList.add('open')}}first.scrollIntoView({behavior:'smooth',block:'center'})}}}
+</script>
+</body>
+</html>
